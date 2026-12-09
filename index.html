@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Common Job Solution</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f4f8f5;--card:#fff;--ink:#16302a;--muted:#5d7a70;--brand:#1f6f5c;--brand2:#2f9e7f;--soft:#dff1e7;--line:#d3e5db;--red:#d8452f;--ok:#1f8a4c;--bad:#c93a2b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a17;--card:#172622;--ink:#e6f3ec;--muted:#94b3a7;--brand:#4cc4a0;--soft:#1d332c;--line:#274238;--red:#ff7a63;--ok:#4cd388;--bad:#ff7a63}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 96px}
+header{background:linear-gradient(160deg,var(--soft),var(--bg));margin:0 -14px;padding:16px 14px 6px}
+.brand{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700}
+.brand b{display:block;font-size:19px}.brand span{font-size:13px;color:var(--muted)}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;font:inherit;margin-bottom:8px}
+#s{margin:12px 0 4px}
+h3{margin:20px 0 10px;font-size:19px;color:var(--brand)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:90px;display:flex;flex-direction:column;justify-content:space-between}
+.cat b{font-size:16px}.cat small{color:var(--muted)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.q p{margin:0 0 10px;font-weight:600}.q small{color:var(--muted);display:block;margin-top:6px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;margin-bottom:7px;font:inherit;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.fav,.del{float:right;background:none;border:0;font-size:20px;cursor:pointer;color:var(--red)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;width:100%}
+.btn.alt{background:none;color:var(--brand);border:1px solid var(--line);margin-top:10px}
+.back{background:none;border:0;color:var(--brand);font:inherit;font-weight:600;padding:12px 0;cursor:pointer}
+.empty,.msg{color:var(--muted);text-align:center;padding:20px 0}
+.msg.ok{color:var(--ok)}.msg.err{color:var(--bad)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:60px}
+nav button i{font-style:normal;font-size:21px}nav button.on{color:var(--brand);font-weight:700}
+.wrap.wide{max-width:900px}
+.sub{display:flex;gap:8px;margin:14px 0 0}.sub button{flex:1}
+.lbl{font-size:13px;color:var(--muted);margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">CJS</div><div><b>Common Job Solution</b><span>স্বপ্ন পূরণের সঠিক সহায়ক</span></div></div>
+  <input id="s" type="search" placeholder="প্রশ্ন থেকে খুঁজুন…" aria-label="প্রশ্ন খুঁজুন">
+</header>
+<main id="app"></main>
+</div>
+<nav>
+  <button data-t="home" class="on"><i>🏠</i>হোম</button>
+  <button data-t="fav"><i>♡</i>প্রিয়</button>
+  <button data-t="admin"><i>🔐</i>অ্যাডমিন</button>
+</nav>
+<script>
+// ====== এখানে আপনার Supabase তথ্য বসান ======
+const SUPABASE_URL = "https://gxqhfksooixdnfikivuu.supabase.co";
+const SUPABASE_KEY = "sb_publishable__3Cv-pdlGjCJGqz6y7CGtg_GWOYyerl"; // service_role key কখনো নয়
+// ============================================
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById("app"), S = document.getElementById("s");
+const bd = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let favs = new Set(); try { favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]")); } catch (e) {}
+const saveFavs = () => { try { localStorage.setItem("favs", JSON.stringify([...favs])); } catch (e) {} };
+let editId = null, rows = [];
+const loading = () => app.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+const fail = e => app.innerHTML = `<div class="msg err">সমস্যা হয়েছে: ${esc(e.message || e)}<br>Supabase URL/Key ঠিক আছে কি না দেখুন।</div>`;
+
+function qCard(o, admin) {
+  return `<div class="q" data-a="${o.answer}">
+    ${admin ? `<button class="del" data-del="${o.id}" aria-label="মুছুন">🗑</button><button class="del" data-edit="${o.id}" aria-label="এডিট">✏️</button>` : `<button class="fav" data-f="${o.id}" aria-label="প্রিয়">${favs.has(o.id) ? "♥" : "♡"}</button>`}
+    <p>${esc(o.question)}</p>
+    ${o.options.map((x, i) => `<button class="opt" data-i="${i}">${esc(x)}</button>`).join("")}
+    ${o.explanation ? `<small class="ex" hidden>ব্যাখ্যা: ${esc(o.explanation)}</small>` : ""}</div>`;
+}
+function qList(rows, title, back, admin) {
+  app.innerHTML = (back ? '<button class="back" data-t="home">← ফিরে যান</button>' : "") + `<h3>${esc(title)}</h3>` +
+    (rows.length ? rows.map(o => qCard(o, admin)).join("") : '<div class="empty">কোনো প্রশ্ন পাওয়া যায়নি।</div>');
+}
+
+async function home() {
+  loading();
+  const { data, error } = await sb.from("categories").select("*, questions(count)").order("id");
+  if (error) return fail(error);
+  const card = c => `<button class="cat" data-c="${c.id}" data-n="${esc(c.name)}"><b>${esc(c.name)}</b><small>প্রশ্ন ${bd(c.questions[0]?.count ?? 0)}</small></button>`;
+  const sec = (g, t) => { const l = data.filter(c => c.grp === g); return l.length ? `<h3>${t}</h3><div class="grid">${l.map(card).join("")}</div>` : ""; };
+  app.innerHTML = (sec("job", "🎓 জব সল্যুশন") + sec("sub", "📖 বিষয় ভিত্তিক প্রস্তুতি")) || '<div class="empty">এখনো কোনো ক্যাটাগরি নেই।</div>';
+}
+async function openCat(id, name) {
+  loading();
+  const { data, error } = await sb.from("questions").select("*").eq("category_id", id).order("id", { ascending: false }).limit(100);
+  if (error) return fail(error);
+  qList(data, name, true);
+}
+async function search(v) {
+  const { data, error } = await sb.from("questions").select("*").ilike("question", `%${v}%`).limit(50);
+  if (error) return fail(error);
+  qList(data, "সার্চ ফলাফল", false);
+}
+async function favTab() {
+  if (!favs.size) return qList([], "প্রিয় প্রশ্ন", false);
+  loading();
+  const { data, error } = await sb.from("questions").select("*").in("id", [...favs]);
+  if (error) return fail(error);
+  qList(data, "প্রিয় প্রশ্ন", false);
+}
+
+// ===== অ্যাডমিন =====
+async function admin() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    app.innerHTML = `<h3>অ্যাডমিন লগইন</h3><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button class="btn" id="login">লগইন করুন</button><div id="m" class="msg"></div>`;
+    return;
+  }
+  const { data: me } = await sb.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
+  if (!me) { app.innerHTML = '<div class="msg err">এই অ্যাকাউন্ট অ্যাডমিন নয়।</div><button class="btn alt" id="logout">লগআউট</button>'; return; }
+  const { data: cats } = await sb.from("categories").select("id,name").order("id");
+  app.innerHTML = `<div class="sub"><button class="btn" data-t="admin">❓ প্রশ্ন ম্যানেজ</button><button class="btn alt" style="margin-top:0" data-card="1">📱 কার্ড মেকার</button></div><h3>নতুন প্রশ্ন যোগ করুন</h3>
+    <select id="cat">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+    <textarea id="qt" rows="3" placeholder="প্রশ্ন লিখুন"></textarea>
+    <input class="op" placeholder="অপশন ক"><input class="op" placeholder="অপশন খ"><input class="op" placeholder="অপশন গ"><input class="op" placeholder="অপশন ঘ">
+    <select id="ans"><option value="0">সঠিক উত্তর: ক</option><option value="1">সঠিক উত্তর: খ</option><option value="2">সঠিক উত্তর: গ</option><option value="3">সঠিক উত্তর: ঘ</option></select>
+    <textarea id="ex" rows="2" placeholder="ব্যাখ্যা (ঐচ্ছিক)"></textarea>
+    <button class="btn" id="add">প্রশ্ন সেভ করুন</button><button class="btn alt" id="cancel" hidden>এডিট বাতিল করুন</button><div id="m" class="msg"></div>
+    <h3>সর্বশেষ প্রশ্ন</h3><div id="recent"></div>
+    <button class="btn alt" id="logout">লগআউট</button>`;
+  recent();
+}
+function resetForm() {
+  editId = null;
+  const a = document.getElementById("add"), c = document.getElementById("cancel");
+  if (a) a.textContent = "প্রশ্ন সেভ করুন"; if (c) c.hidden = true;
+}
+function clearForm() {
+  document.getElementById("qt").value = ""; document.getElementById("ex").value = "";
+  document.querySelectorAll(".op").forEach(i => i.value = "");
+}
+async function recent() {
+  const { data } = await sb.from("questions").select("*").order("id", { ascending: false }).limit(15);
+  rows = data || [];
+  document.getElementById("recent").innerHTML = (data || []).map(o => qCard(o, true)).join("") || '<div class="empty">এখনো কোনো প্রশ্ন নেই।</div>';
+}
+
+function tab(t) {
+  document.querySelector("header").hidden = false; document.querySelector(".wrap").classList.remove("wide");
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  S.value = "";
+  ({ home, fav: favTab, admin })[t]();
+}
+
+document.addEventListener("click", async e => {
+  const cd = e.target.closest("[data-card]");
+  if (cd) {
+    document.querySelector("header").hidden = true; document.querySelector(".wrap").classList.add("wide");
+    app.innerHTML = '<button class="back" data-t="admin">← অ্যাডমিন প্যানেলে ফিরুন</button><iframe id="cardFrame" src="card.html" title="কার্ড মেকার" style="width:100%;height:calc(100vh - 150px);min-height:600px;border:0;border-radius:12px;background:#fff"></iframe>';
+    scrollTo(0, 0); return;
+  }
+  const t = e.target.closest("[data-t]"); if (t) return tab(t.dataset.t);
+  const c = e.target.closest("[data-c]"); if (c) return openCat(c.dataset.c, c.dataset.n);
+  const f = e.target.closest("[data-f]");
+  if (f) { const id = +f.dataset.f; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); f.textContent = favs.has(id) ? "♥" : "♡"; return; }
+  const o = e.target.closest(".opt");
+  if (o) {
+    const q = o.closest(".q"); if (q.dataset.done) return; q.dataset.done = 1;
+    q.querySelectorAll(".opt").forEach((b, i) => { if (i == q.dataset.a) b.classList.add("ok"); else if (b === o) b.classList.add("bad"); });
+    const ex = q.querySelector(".ex"); if (ex) ex.hidden = false; return;
+  }
+  const d = e.target.closest("[data-del]");
+  if (d) { if (!confirm("এই প্রশ্নটি মুছে ফেলবেন?")) return; const { error } = await sb.from("questions").delete().eq("id", d.dataset.del); error ? alert(error.message) : recent(); return; }
+  const ed = e.target.closest("[data-edit]");
+  if (ed) {
+    const r = rows.find(x => x.id == ed.dataset.edit); if (!r) return;
+    editId = r.id;
+    document.getElementById("cat").value = r.category_id; document.getElementById("qt").value = r.question;
+    document.querySelectorAll(".op").forEach((i, k) => i.value = r.options[k] || "");
+    document.getElementById("ans").value = r.answer; document.getElementById("ex").value = r.explanation || "";
+    document.getElementById("add").textContent = "আপডেট করুন"; document.getElementById("cancel").hidden = false;
+    const m = document.getElementById("m"); m.className = "msg"; m.textContent = "এডিট মোডে আছেন";
+    scrollTo({ top: 0, behavior: "smooth" }); return;
+  }
+  if (e.target.id === "cancel") { resetForm(); clearForm(); document.getElementById("m").textContent = ""; return; }
+  if (e.target.id === "login") {
+    const m = document.getElementById("m"); m.className = "msg"; m.textContent = "অপেক্ষা করুন…";
+    const { error } = await sb.auth.signInWithPassword({ email: document.getElementById("em").value, password: document.getElementById("pw").value });
+    return error ? (m.className = "msg err", m.textContent = "ইমেইল বা পাসওয়ার্ড ভুল।") : admin();
+  }
+  if (e.target.id === "logout") { await sb.auth.signOut(); return admin(); }
+  if (e.target.id === "add") {
+    const m = document.getElementById("m"), ops = [...document.querySelectorAll(".op")].map(i => i.value.trim());
+    const question = document.getElementById("qt").value.trim();
+    if (!question || ops.some(x => !x)) { m.className = "msg err"; m.textContent = "প্রশ্ন ও ৪টি অপশনই দিন।"; return; }
+    const payload = { category_id: +document.getElementById("cat").value, question, options: ops,
+      answer: +document.getElementById("ans").value, explanation: document.getElementById("ex").value.trim() || null };
+    const { error } = editId ? await sb.from("questions").update(payload).eq("id", editId) : await sb.from("questions").insert(payload);
+    if (error) { m.className = "msg err"; m.textContent = "সেভ হয়নি: " + error.message; return; }
+    m.className = "msg ok"; m.textContent = editId ? "প্রশ্ন আপডেট হয়েছে ✓" : "প্রশ্ন সেভ হয়েছে ✓"; resetForm();
+    document.getElementById("qt").value = ""; document.getElementById("ex").value = ""; document.querySelectorAll(".op").forEach(i => i.value = ""); recent();
+  }
+});
+let tm; S.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => { const v = S.value.trim(); v ? search(v) : home(); }, 350); });
+location.hash === "#admin" ? tab("admin") : home();
+</script>
+</body>
+</html>
